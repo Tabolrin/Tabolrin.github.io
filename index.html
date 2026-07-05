@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Arcane Archive — DnD Campaign Portal</title>
+  <style>
+    /* ============================================================
+       DESIGN TOKENS — change these to retheme the whole portal
+       ============================================================ */
+    :root {
+      --bg:           #0e0c0a;
+      --bg-card:      #1a1612;
+      --border:       #3d2f1e;
+      --accent:       #c8922a;
+      --accent-dim:   #7a5518;
+      --text:         #e8dcc8;
+      --text-muted:   #8a7a68;
+      --tag-bg:       #2a1f10;
+      --tag-text:     #c8922a;
+      --font-head:    'Palatino Linotype', 'Book Antiqua', Palatino, serif;
+      --font-body:    Georgia, 'Times New Roman', serif;
+      --radius:       6px;
+    }
+
+    /* ============================================================
+       BASE
+       ============================================================ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      padding: 2rem 1rem 4rem;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ============================================================
+       HEADER
+       ============================================================ */
+    .site-header {
+      text-align: center;
+      padding: 2.5rem 1rem 2rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 2.5rem;
+    }
+
+    .site-header .rune {
+      font-size: 2.2rem;
+      letter-spacing: 0.4em;
+      color: var(--accent-dim);
+      display: block;
+      margin-bottom: 0.4rem;
+    }
+
+    .site-header h1 {
+      font-family: var(--font-head);
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      color: var(--accent);
+      letter-spacing: 0.05em;
+      line-height: 1.15;
+    }
+
+    .site-header .tagline {
+      margin-top: 0.6rem;
+      color: var(--text-muted);
+      font-style: italic;
+      font-size: 1rem;
+    }
+
+    /* ============================================================
+       SEARCH / FILTER BAR
+       ============================================================ */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      justify-content: center;
+      margin-bottom: 2.2rem;
+    }
+
+    .filter-btn {
+      background: var(--tag-bg);
+      border: 1px solid var(--border);
+      color: var(--tag-text);
+      padding: 0.3rem 0.9rem;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-family: var(--font-body);
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .filter-btn:hover,
+    .filter-btn.active {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    /* ============================================================
+       CAMPAIGN GRID
+       ============================================================ */
+    .campaign-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 1.4rem;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    /* ============================================================
+       CAMPAIGN CARD
+       AI INJECTION POINT: duplicate a .campaign-card block to add a campaign
+       ============================================================ */
+    .campaign-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: border-color 0.2s, transform 0.15s;
+    }
+
+    .campaign-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-3px);
+    }
+
+    /* Card banner — set background-image inline per card for a custom image,
+       or leave as gradient */
+    .card-banner {
+      height: 130px;
+      background: linear-gradient(135deg, #1e1408 0%, #3d2008 100%);
+      display: flex;
+      align-items: flex-end;
+      padding: 0.7rem 1rem;
+      position: relative;
+    }
+
+    .card-banner .card-icon {
+      font-size: 2.4rem;
+      line-height: 1;
+      filter: drop-shadow(0 2px 6px rgba(0,0,0,0.8));
+    }
+
+    .card-status {
+      position: absolute;
+      top: 0.6rem;
+      right: 0.7rem;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      font-family: var(--font-body);
+    }
+
+    .status-active   { background: #1a3a1a; color: #6fcf6f; border: 1px solid #2a5a2a; }
+    .status-hiatus   { background: #3a2a00; color: #cfaa30; border: 1px solid #5a4400; }
+    .status-complete { background: #1a1a3a; color: #7070cf; border: 1px solid #2a2a5a; }
+    .status-planned  { background: #2a1a2a; color: #aa70aa; border: 1px solid #4a2a4a; }
+
+    .card-body {
+      padding: 1rem 1.1rem 1.2rem;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .card-title {
+      font-family: var(--font-head);
+      font-size: 1.2rem;
+      color: var(--accent);
+      line-height: 1.2;
+    }
+
+    .card-system {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .card-desc {
+      font-size: 0.9rem;
+      line-height: 1.55;
+      color: var(--text);
+      flex: 1;
+    }
+
+    .card-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin-top: 0.3rem;
+    }
+
+    .tag {
+      background: var(--tag-bg);
+      color: var(--tag-text);
+      border: 1px solid var(--border);
+      font-size: 0.72rem;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+    }
+
+    .card-footer {
+      padding: 0.7rem 1.1rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      font-size: 0.82rem;
+      padding: 0.35rem 0.85rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      font-family: var(--font-body);
+      transition: background 0.15s;
+    }
+
+    .btn-primary {
+      background: var(--accent-dim);
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    .btn-primary:hover { background: var(--accent); color: #000; }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-muted);
+    }
+
+    .btn-ghost:hover { background: var(--tag-bg); color: var(--text); }
+
+    /* ============================================================
+       EMPTY / ADD CARD
+       ============================================================ */
+    .card-add {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 2rem;
+      color: var(--text-muted);
+      font-style: italic;
+      min-height: 220px;
+      cursor: default;
+    }
+
+    .card-add .plus { font-size: 2rem; color: var(--border); }
+
+    /* ============================================================
+       FOOTER
+       ============================================================ */
+    .site-footer {
+      text-align: center;
+      margin-top: 3.5rem;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      border-top: 1px solid var(--border);
+      padding-top: 1.5rem;
+    }
+
+    /* ============================================================
+       HIDDEN UTILITY (used by JS filter)
+       ============================================================ */
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<!-- ============================================================
+     SITE HEADER
+     Edit: site name, tagline, rune decorations
+     ============================================================ -->
+<header class="site-header">
+  <span class="rune">᛫ ᚱ ᚢ ᚾ ᛖ ᛋ ᛫</span>
+  <h1>The Arcane Archive</h1>
+  <p class="tagline">A portal to all campaigns, chronicles & worlds</p>
+</header>
+
+<!-- ============================================================
+     FILTER BAR
+     AI: add new filter tags matching your campaign tags below
+     ============================================================ -->
+<div class="filter-bar" id="filterBar">
+  <button class="filter-btn active" data-filter="all">All</button>
+  <button class="filter-btn" data-filter="active">Active</button>
+  <button class="filter-btn" data-filter="complete">Complete</button>
+  <button class="filter-btn" data-filter="dnd5e">D&D 5e</button>
+  <button class="filter-btn" data-filter="pathfinder">Pathfinder</button>
+  <button class="filter-btn" data-filter="homebrew">Homebrew</button>
+</div>
+
+<!-- ============================================================
+     CAMPAIGN GRID
+     AI INJECTION ZONE — add .campaign-card blocks here
+     ============================================================ -->
+<main class="campaign-grid" id="campaignGrid">
+
+  <!-- ══════════════════════════════════════════════════════════
+       CAMPAIGN CARD TEMPLATE (copy-paste this block to add one)
+
+       Fields to fill:
+         data-tags     — space-separated, used by filter buttons
+         data-status   — active | hiatus | complete | planned
+         .card-icon    — any emoji
+         .card-banner  — optionally add style="background-image:url('img/banner.jpg')"
+         .card-title   — campaign name
+         .card-system  — game system
+         .card-desc    — short description (2-3 sentences)
+         .tag elements — match data-tags
+         href on Enter — relative path to campaign subfolder e.g. ./lost-mines/
+       ══════════════════════════════════════════════════════════ -->
+
+  <article class="campaign-card" data-tags="active dnd5e" data-status="active">
+    <div class="card-banner">
+      <span class="card-icon">🐉</span>
+      <span class="card-status status-active">Active</span>
+    </div>
+    <div class="card-body">
+      <h2 class="card-title">Curse of the Ember Crown</h2>
+      <p class="card-system">D&amp;D 5e · Party of 4</p>
+      <p class="card-desc">
+        A kingdom teeters on collapse as an ancient draconic bloodline resurfaces.
+        The party unravels a conspiracy spanning three dynasties and two planes.
+      </p>
+      <div class="card-tags">
+        <span class="tag">Active</span>
+        <span class="tag">D&amp;D 5e</span>
+        <span class="tag">Political</span>
+      </div>
+    </div>
+    <div class="card-footer">
+      <a href="./ember-crown/" class="btn btn-primary">Enter Campaign →</a>
+      <a href="./ember-crown/notes.html" class="btn btn-ghost">Notes</a>
+    </div>
+  </article>
+
+  <article class="campaign-card" data-tags="complete dnd5e" data-status="complete">
+    <div class="card-banner" style="background: linear-gradient(135deg, #0a1520 0%, #0a2040 100%);">
+      <span class="card-icon">🌊</span>
+      <span class="card-status status-complete">Complete</span>
+    </div>
+    <div class="card-body">
+      <h2 class="card-title">Depths of the Leviathan Sea</h2>
+      <p class="card-system">D&amp;D 5e · Party of 5</p>
+      <p class="card-desc">
+        A nautical odyssey through cursed waters. The crew sought a sunken city
+        and found something older than the gods.
+      </p>
+      <div class="card-tags">
+        <span class="tag">Complete</span>
+        <span class="tag">D&amp;D 5e</span>
+        <span class="tag">Naval</span>
+      </div>
+    </div>
+    <div class="card-footer">
+      <a href="./leviathan-sea/" class="btn btn-primary">Read Logs →</a>
+    </div>
+  </article>
+
+  <article class="campaign-card" data-tags="planned homebrew" data-status="planned">
+    <div class="card-banner" style="background: linear-gradient(135deg, #1a0820 0%, #2a1040 100%);">
+      <span class="card-icon">🔮</span>
+      <span class="card-status status-planned">Planned</span>
+    </div>
+    <div class="card-body">
+      <h2 class="card-title">The Shattered Accord</h2>
+      <p class="card-system">Homebrew System · In Development</p>
+      <p class="card-desc">
+        A low-magic world where gods are dead and their relics leak power into the land.
+        Planned start: next season.
+      </p>
+      <div class="card-tags">
+        <span class="tag">Planned</span>
+        <span class="tag">Homebrew</span>
+        <span class="tag">Low-magic</span>
+      </div>
+    </div>
+    <div class="card-footer">
+      <a href="./shattered-accord/" class="btn btn-primary">World Notes →</a>
+    </div>
+  </article>
+
+  <!-- ADD CARD PLACEHOLDER — remove when grid is full -->
+  <div class="card-add">
+    <span class="plus">＋</span>
+    <span>New campaign coming soon…</span>
+  </div>
+
+</main><!-- /#campaignGrid — END AI INJECTION ZONE -->
+
+<footer class="site-footer">
+  <p>The Arcane Archive &mdash; hosted on GitHub Pages &mdash; updated by quill &amp; spell</p>
+</footer>
+
+<script>
+  // ============================================================
+  // FILTER LOGIC — no changes needed unless you add new filters
+  // ============================================================
+  const bar   = document.getElementById('filterBar');
+  const cards = document.querySelectorAll('.campaign-card');
+
+  bar.addEventListener('click', e => {
+    const btn = e.target.closest('.filter-btn');
+    if (!btn) return;
+
+    bar.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+
+    const filter = btn.dataset.filter;
+    cards.forEach(card => {
+      const tags   = card.dataset.tags || '';
+      const status = card.dataset.status || '';
+      const show   = filter === 'all' || tags.includes(filter) || status === filter;
+      card.classList.toggle('hidden', !show);
+    });
+  });
+</script>
+
+</body>
+</html>
